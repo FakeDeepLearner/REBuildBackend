@@ -1,13 +1,10 @@
 package com.rebuild.backend.service.chat_services;
 
 import com.rebuild.backend.model.dtos.forum_dtos.message_and_chat_dtos.MessageDisplayDTO;
-import com.rebuild.backend.model.entities.chat_entities.Message;
-import com.rebuild.backend.model.entities.util_entitites.AbstractChat;
 import com.rebuild.backend.model.entities.chat_entities.ChatParticipation;
-import com.rebuild.backend.model.entities.chat_entities.GroupChat;
-import com.rebuild.backend.model.entities.chat_entities.PrivateChat;
+import com.rebuild.backend.model.entities.chat_entities.Message;
 import com.rebuild.backend.model.entities.user_entities.User;
-
+import com.rebuild.backend.model.entities.chat_entities.Chat;
 import com.rebuild.backend.model.responses.forum_responses.DisplayChatResponse;
 import com.rebuild.backend.model.responses.forum_responses.LoadChatResponse;
 import com.rebuild.backend.repository.chat_repositories.ChatParticipationRepository;
@@ -45,80 +42,31 @@ public class ChatUtilService {
         this.websocketsService = websocketsService;
     }
 
-    public User determineOtherChatUser(PrivateChat chat, User loadingUser)
+    public User determineOtherChatUser(Chat chat, User loadingUser)
     {
         return chat.getParticipations().stream().filter(chatParticipation ->
                 !chatParticipation.getParticipatingUser().equals(loadingUser)).findFirst()
                 .map(ChatParticipation::getParticipatingUser).orElse(null);
     }
 
-    public String determineChatDisplayName(AbstractChat chat, User loadingUser)
+    public String determineChatDisplayName(Chat chat, User loadingUser)
     {
-        if (chat instanceof GroupChat groupChat)
-        {
-            return groupChat.getChatName();
-        }
-        if (chat instanceof PrivateChat privateChat)
-        {
-            //Otherwise, the display name will be the forum username of the "other" user in the chat
-            User otherUser = determineOtherChatUser(privateChat, loadingUser);
-            return "Chat with " + otherUser.getForumUsername();
-        }
+        User otherUser = determineOtherChatUser(chat, loadingUser);
+        return "Chat with " + otherUser.getForumUsername();
 
-        //Should never get here
-        return null;
     }
 
-    public String determineChatPictureUrl(AbstractChat chat, User loadingUser)
+
+    public int determineUnreadMessageCount(Chat chat, User user)
     {
-
-        if (chat instanceof PrivateChat privateChat)
-        {
-            User otherUser = determineOtherChatUser(privateChat, loadingUser);
-            return otherUser.getImageUrl();
-        }
-
-        //A group chat will not have a picture anymore.
-        return null;
-    }
-
-    public int determineUnreadMessageCount(AbstractChat abstractChat, User user)
-    {
-        return abstractChat.getParticipations().stream().
+        return chat.getParticipations().stream().
                 dropWhile(participation ->
                         !participation.getParticipatingUser().equals(user)).findFirst()
                 .map(ChatParticipation::getUnreadMessagesCount).orElse(0);
 
     }
 
-    // A helper method for a user to join a group chat. When this method runs,
-    // we assume that all the necessary checks have been done
-    public ChatParticipation addUserToChat(GroupChat chatToJoin, User joiningUser)
-    {
-        ChatParticipation recipientParticipation = new ChatParticipation(joiningUser,
-                chatToJoin, false);
-        recipientParticipation.setLastMessage(chatToJoin.getLastMessage());
-
-        chatToJoin.setMemberCount(chatToJoin.getMemberCount() + 1);
-        chatToJoin.getParticipations().add(recipientParticipation);
-        joiningUser.addChatParticipation(recipientParticipation);
-
-        return recipientParticipation;
-
-    }
-
-    //Same as above, but this time the user is removed from the chat.
-    public void removeUserFromChat(GroupChat chat, ChatParticipation kickedUserParticipation)
-    {
-        chat.setMemberCount(chat.getMemberCount() - 1);
-        chat.getParticipations().remove(kickedUserParticipation);
-        User kickedUser = kickedUserParticipation.getParticipatingUser();
-        kickedUser.getChatParticipations().remove(kickedUserParticipation);
-
-        participationRepository.delete(kickedUserParticipation);
-    }
-
-    public LoadChatResponse loadChat(AbstractChat chat, User loadingUser, int pageNumber)
+    public LoadChatResponse loadChat(Chat chat, User loadingUser, int pageNumber)
     {
         ChatParticipation userParticipation = participationRepository.
                 findByParticipatingUserAndAssociatedChat(loadingUser, chat).
@@ -130,7 +78,6 @@ public class ChatUtilService {
         participationRepository.save(userParticipation);
 
         String chatDisplayName = determineChatDisplayName(chat, loadingUser);
-        String chatPictureUrl = determineChatPictureUrl(chat, loadingUser);
 
         Pageable request = PageRequest.of(pageNumber, 30, Sort.by(Sort.Direction.DESC, "createdAt"));
 
@@ -141,10 +88,10 @@ public class ChatUtilService {
                 map(message -> message.toDTo(loadingUser)).toList();
 
         return new LoadChatResponse(chatDisplayName, chat.getId(), messages,
-                chatPictureUrl, currentMessages.hasNext(), userParticipation.getIsAdmin());
+                currentMessages.hasNext(), userParticipation.getIsAdmin());
     }
 
-    public Message createNewMessageInChat(AbstractChat chat, User creatingUser, String messageContent,
+    public Message createNewMessageInChat(Chat chat, User creatingUser, String messageContent,
                                           boolean sendWebsocketNotification)
     {
         Message newMessage = new Message(creatingUser, messageContent);
@@ -187,16 +134,14 @@ public class ChatUtilService {
     {
         return participations.stream()
                 .map(participation -> {
-                    AbstractChat participatedChat = participation.getAssociatedChat();
+                    Chat participatedChat = participation.getAssociatedChat();
 
                     int unreadMessageCount = determineUnreadMessageCount(participatedChat, displayingUser);
 
                     String chatDisplayName = determineChatDisplayName(participatedChat, displayingUser);
 
-                    String chatPictureUrl = determineChatPictureUrl(participatedChat, displayingUser);
-
                     return new DisplayChatResponse(participatedChat.getId(), chatDisplayName,
-                            chatPictureUrl, Objects.requireNonNullElse(participation.getLastMessage(),
+                             Objects.requireNonNullElse(participation.getLastMessage(),
                             participatedChat.getLastMessage()),
                             unreadMessageCount, participation.isMuted());
                 }).collect(Collectors.toCollection(ArrayList::new));

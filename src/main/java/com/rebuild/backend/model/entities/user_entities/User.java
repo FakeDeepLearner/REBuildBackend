@@ -2,18 +2,19 @@ package com.rebuild.backend.model.entities.user_entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.rebuild.backend.model.dtos.auth_dtos.ClerkInformation;
-import com.rebuild.backend.model.entities.chat_entities.JoinChatApplication;
+import com.rebuild.backend.model.entities.chat_entities.ChatParticipation;
 import com.rebuild.backend.model.entities.forum_entities.Comment;
 import com.rebuild.backend.model.entities.forum_entities.ForumPost;
-import com.rebuild.backend.model.entities.chat_entities.ChatParticipation;
-import com.rebuild.backend.model.enums.InformationVisibility;
 import com.rebuild.backend.utils.StringUtil;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 import static jakarta.persistence.CascadeType.ALL;
 
@@ -29,7 +30,7 @@ import static jakarta.persistence.CascadeType.ALL;
 @AllArgsConstructor
 public class User implements Serializable {
 
-    private static final InformationVisibility DEFAULT_SENSITIVE_INFO_VISIBILITY = InformationVisibility.NO_ONE;
+    private static final boolean DEFAULT_SENSITIVE_INFO_VISIBILITY = false;
 
     @Serial
     private static final long serialVersionUID = 8L;
@@ -70,16 +71,12 @@ public class User implements Serializable {
     private UserSearchInformation searchInformation = new UserSearchInformation(this);
 
     @Column(name = "sensitive_information_setting")
-    @Enumerated(EnumType.STRING)
-    private InformationVisibility sensitiveInfoVisibility = DEFAULT_SENSITIVE_INFO_VISIBILITY;
+    private Boolean privateInfoVisible = DEFAULT_SENSITIVE_INFO_VISIBILITY;
 
     @OneToMany(orphanRemoval = true, cascade = ALL, mappedBy = "participatingUser",
     fetch = FetchType.LAZY)
     private List<ChatParticipation> chatParticipations = new ArrayList<>();
 
-    @OneToMany(orphanRemoval = true, cascade = ALL, mappedBy = "associatedUser",
-    fetch = FetchType.LAZY)
-    private List<JoinChatApplication> chatApplications = new ArrayList<>();
 
     @JsonIgnore
     @OneToMany(orphanRemoval = true, cascade = CascadeType.ALL,
@@ -125,11 +122,6 @@ public class User implements Serializable {
     public void addChatParticipation(ChatParticipation participation)
     {
         this.chatParticipations.add(participation);
-    }
-
-    public void addChatApplication(JoinChatApplication chatApplication)
-    {
-        this.chatApplications.add(chatApplication);
     }
 
     @Override

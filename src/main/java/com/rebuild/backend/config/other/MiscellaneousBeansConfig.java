@@ -1,11 +1,15 @@
 package com.rebuild.backend.config.other;
 
+import com.openai.client.OpenAIClient;
+import com.openai.client.OpenAIClientAsync;
+import com.openai.client.OpenAIClientImpl;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.client.okhttp.OpenAIOkHttpClientAsync;
+import com.openai.models.ChatModel;
+import com.openai.models.realtime.clientsecrets.ClientSecretCreateParams;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.annotation.PersistenceExceptionTranslationPostProcessor;
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.services.s3.S3Client;
 
 @Configuration
 public class MiscellaneousBeansConfig {
@@ -16,12 +20,18 @@ public class MiscellaneousBeansConfig {
     }
 
     @Bean
-    public S3Client s3Client()
-    {
-        return S3Client.builder().credentialsProvider(() ->
-                AwsBasicCredentials.create(System.getenv("AWS_ACCESS_KEY_ID"),
-                System.getenv("AWS_SECRET_ACCESS_KEY"))).
-                region(Region.CA_CENTRAL_1).build();
+    public OpenAIClient openAiClient(){
+        return OpenAIOkHttpClient.builder().apiKey(
+                System.getenv("OPENAI_API_KEY")
+        ).build();
     }
+
+    @Bean
+    public OpenAIClientAsync openAiClientAsync(){
+        return OpenAIOkHttpClientAsync.builder().apiKey(
+                System.getenv("OPENAI_API_KEY"))
+                .build();
+    }
+
 
 }

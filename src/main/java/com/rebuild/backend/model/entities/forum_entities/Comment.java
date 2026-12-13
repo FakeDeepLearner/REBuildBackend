@@ -6,7 +6,7 @@ import com.rebuild.backend.model.entities.util_entitites.Auditable;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.*;
+import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity

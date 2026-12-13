@@ -11,6 +11,7 @@ import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.support.DefaultHandshakeHandler;
 
 import java.security.Principal;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 
@@ -42,7 +43,7 @@ public class WebsocketHandshakeHandler extends DefaultHandshakeHandler {
         return new PreAuthenticatedAuthenticationToken(
                 user.getForumUsername(),
                 null,
-                null
+                Collections.emptyList()
         );
     }
 }

@@ -1,8 +1,7 @@
 package com.rebuild.backend.model.entities.chat_entities;
 
-
 import com.rebuild.backend.model.entities.user_entities.User;
-import com.rebuild.backend.model.entities.util_entitites.AbstractChat;
+import com.rebuild.backend.model.entities.util_entitites.Auditable;
 import com.rebuild.backend.utils.UserPair;
 import jakarta.persistence.*;
 import lombok.*;
@@ -12,24 +11,37 @@ import java.util.List;
 import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = true)
+@Entity
+@Table(name = "chats")
 @Data
 @NoArgsConstructor
-@Entity
-@Table(name = "private_chats",
-    indexes = {
-        @Index(columnList = "low_id, high_id")
-    })
-public class PrivateChat extends AbstractChat {
+@RequiredArgsConstructor
+public class Chat extends Auditable {
 
-    @Column(name = "low_id")
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(name = "low_user_id")
     private UUID lowUserId;
 
-    @Column(name = "high_id")
+    @Column(name = "high_user_id")
     private UUID highUserId;
 
-    public PrivateChat(User sender, User recipient, String initialMessageContent)
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "associatedChat", fetch = FetchType.LAZY,
+    orphanRemoval = true)
+    @OrderBy(value = "createdAt DESC")
+    private List<Message> messages = new ArrayList<>();
+
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "associatedChat", fetch = FetchType.LAZY,
+    orphanRemoval = true)
+    private List<ChatParticipation> participations = new ArrayList<>();
+
+    @Column(name = "last_message")
+    private String lastMessage = null;
+
+    public Chat(User sender, User recipient, String initialMessageContent)
     {
-        super(2, 2);
         UserPair userPair = new UserPair(sender, recipient);
         this.lowUserId = userPair.lowId();
         this.highUserId = userPair.highId();
@@ -41,7 +53,7 @@ public class PrivateChat extends AbstractChat {
         senderParticipation.setLastMessage(initialMessageContent);
 
         ChatParticipation recipientParticipation = new ChatParticipation(recipient, this,
-              true);
+                true);
         recipientParticipation.setParticipatingUser(sender);
         recipient.addChatParticipation(recipientParticipation);
         recipientParticipation.setUnreadMessagesCount(1);
@@ -49,5 +61,4 @@ public class PrivateChat extends AbstractChat {
 
         this.setParticipations(new ArrayList<>(List.of(senderParticipation, recipientParticipation)));
     }
-
 }

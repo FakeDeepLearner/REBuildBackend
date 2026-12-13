@@ -1,9 +1,9 @@
 package com.rebuild.backend.controllers.forum_controllers;
 
+import com.rebuild.backend.model.dtos.forum_dtos.comment_and_post_dtos.CommentDisplayDTO;
+import com.rebuild.backend.model.entities.user_entities.User;
 import com.rebuild.backend.model.responses.forum_responses.EditCommentResponse;
 import com.rebuild.backend.model.responses.forum_responses.LoadCommentsResponse;
-import com.rebuild.backend.model.entities.user_entities.User;
-import com.rebuild.backend.model.dtos.forum_dtos.comment_and_post_dtos.CommentDisplayDTO;
 import com.rebuild.backend.service.forum_services.CommentsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

@@ -2,7 +2,6 @@ package com.rebuild.backend.model.entities.chat_entities;
 
 import com.rebuild.backend.model.entities.user_entities.User;
 import com.rebuild.backend.model.entities.util_entitites.Auditable;
-import com.rebuild.backend.model.entities.util_entitites.AbstractChat;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -42,7 +41,7 @@ public class ChatParticipation extends Auditable {
     })
     @JoinColumn(name = "participated_chat_id", referencedColumnName = "id")
     @NonNull
-    private AbstractChat associatedChat;
+    private Chat associatedChat;
 
     // Indicates whether this user has muted this chat or not.
     @Column(name = "is_muted")

@@ -6,7 +6,6 @@ import com.rebuild.backend.model.dtos.forum_dtos.message_and_chat_dtos.MessageSe
 import com.rebuild.backend.model.dtos.forum_dtos.message_and_chat_dtos.PinnedMessageDTO;
 import com.rebuild.backend.model.entities.user_entities.User;
 import com.rebuild.backend.model.entities.util_entitites.Auditable;
-import com.rebuild.backend.model.entities.util_entitites.AbstractChat;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -37,7 +36,7 @@ public class Message extends Auditable {
     @ManyToOne(fetch = FetchType.LAZY, cascade = {CascadeType.MERGE, CascadeType.PERSIST, CascadeType.REFRESH})
     @JoinColumn(name = "associated_chat_id")
     @JsonIgnore
-    private AbstractChat associatedChat;
+    private Chat associatedChat;
 
     @NonNull
     @Column(name = "content", nullable = false)

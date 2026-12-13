@@ -3,30 +3,34 @@ package com.rebuild.backend.service.chat_services;
 import com.rebuild.backend.model.dtos.forum_dtos.message_and_chat_dtos.MessageDisplayDTO;
 import com.rebuild.backend.model.dtos.forum_dtos.message_and_chat_dtos.MessageSearchDTO;
 import com.rebuild.backend.model.dtos.forum_dtos.message_and_chat_dtos.PinnedMessageDTO;
-import com.rebuild.backend.model.entities.chat_entities.GroupChat;
 import com.rebuild.backend.model.entities.chat_entities.Message;
-import com.rebuild.backend.model.entities.chat_entities.PrivateChat;
 import com.rebuild.backend.model.entities.user_entities.User;
-import com.rebuild.backend.model.entities.util_entitites.AbstractChat;
-import com.rebuild.backend.model.responses.forum_responses.*;
+import com.rebuild.backend.model.entities.chat_entities.Chat;
+import com.rebuild.backend.model.responses.forum_responses.LoadMoreMessagesResponse;
+import com.rebuild.backend.model.responses.forum_responses.PinnedMessagesResponse;
+import com.rebuild.backend.model.responses.forum_responses.SearchMessagesResponse;
 import com.rebuild.backend.repository.chat_repositories.ChatParticipationRepository;
-import com.rebuild.backend.repository.chat_repositories.GroupChatRepository;
+import com.rebuild.backend.repository.chat_repositories.ChatRepository;
 import com.rebuild.backend.repository.chat_repositories.MessageRepository;
-import com.rebuild.backend.repository.chat_repositories.PrivateChatRepository;
+import com.rebuild.backend.repository.user_repositories.UserRepository;
 import com.rebuild.backend.service.util_services.WebsocketsService;
 import com.rebuild.backend.utils.UserPair;
 import com.rebuild.backend.utils.exceptions.ApiException;
 import com.rebuild.backend.utils.exceptions.BelongingException;
 import com.rebuild.backend.utils.exceptions.ChatException;
-import com.rebuild.backend.repository.user_repositories.UserRepository;
 import com.rebuild.backend.utils.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -39,29 +43,27 @@ public class MessageService {
     private final ChatParticipationRepository participationRepository;
 
     private final MessageRepository messageRepository;
-    
-    private final PrivateChatRepository privateChatRepository;
-    
-    private final GroupChatRepository groupChatRepository;
-    
+
+    private final ChatRepository chatRepository;
+
     private final ChatUtilService chatUtilService;
 
     @Autowired
     public MessageService(WebsocketsService websocketsService, UserRepository userRepository,
-                          ChatParticipationRepository participationRepository, MessageRepository messageRepository,
-                          PrivateChatRepository privateChatRepository, GroupChatRepository groupChatRepository, ChatUtilService chatUtilService) {
+                          ChatParticipationRepository participationRepository, MessageRepository messageRepository, ChatRepository chatRepository,
+                          ChatUtilService chatUtilService) {
         this.websocketsService = websocketsService;
         this.userRepository = userRepository;
         this.participationRepository = participationRepository;
         this.messageRepository = messageRepository;
-        this.privateChatRepository = privateChatRepository;
-        this.groupChatRepository = groupChatRepository;
+        this.chatRepository = chatRepository;
         this.chatUtilService = chatUtilService;
     }
 
-    private MessageDisplayDTO sendMessage(User sender, AbstractChat chat, String content)
+    private MessageDisplayDTO sendMessage(User sender, Chat chat, String content)
     {
-        Message newMessage = chatUtilService.createNewMessageInChat(chat, sender, content, true);
+        Message newMessage = chatUtilService.createNewMessageInChat(chat,
+                sender, content, true);
 
         return newMessage.toDTo(sender);
     }
@@ -73,30 +75,10 @@ public class MessageService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Message content cannot be blank");
         }
         
-        PrivateChat chat = privateChatRepository.findById(chatId).orElseThrow(
-                () -> new NotFoundException("Private chat with this id does not exist.")
+        Chat chat = chatRepository.findById(chatId).orElseThrow(
+                () -> new NotFoundException("Chat with this id does not exist.")
         );
         
-        if (!participationRepository.existsByAssociatedChatAndParticipatingUser(chat, sender))
-        {
-            throw new ApiException(HttpStatus.FORBIDDEN, "You are not allowed to send this message," +
-                    "because you are not a member of this chat");
-        }
-
-        return sendMessage(sender, chat, content);
-    }
-
-    public MessageDisplayDTO sendMessageInGroupChat(User sender, UUID chatId, String content)
-    {
-        if (content.isBlank())
-        {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Message content cannot be blank");
-        }
-
-        GroupChat chat = groupChatRepository.findById(chatId).orElseThrow(
-                () -> new NotFoundException("Group chat with this id does not exist.")
-        );
-
         if (!participationRepository.existsByAssociatedChatAndParticipatingUser(chat, sender))
         {
             throw new ApiException(HttpStatus.FORBIDDEN, "You are not allowed to send this message," +
@@ -122,7 +104,7 @@ public class MessageService {
         );
         
         UserPair pair = new UserPair(sender, recipient);
-        Optional<PrivateChat> foundChat = privateChatRepository.findByLowUserIdAndHighUserId(
+        Optional<Chat> foundChat = chatRepository.findByLowUserIdAndHighUserId(
                 pair.lowId(),
                 pair.highId()
         );
@@ -135,12 +117,12 @@ public class MessageService {
         // If not, then we create a new private chat and then make a new message in that chat.
         // This requires a different websocket notification, so it does not
         // use the same methods as the other send message methods.
-        PrivateChat createdChat = new PrivateChat(sender, recipient, content);
+        Chat createdChat = new Chat(sender, recipient, content);
 
         Message newMessage = chatUtilService.createNewMessageInChat(createdChat, sender, content,
                 false);
 
-        privateChatRepository.save(createdChat);
+        chatRepository.save(createdChat);
 
         websocketsService.sendNewChatNotification(createdChat, sender, newMessage, recipient);
 

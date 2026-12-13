@@ -33,14 +33,6 @@ public class MessagesController {
         return messageService.sendMessageInPrivateChat(authenticatedUser,  chat_id, messageContent);
     }
 
-    @PostMapping("/send_message/group_chat/{chat_id}")
-    @ResponseStatus(HttpStatus.CREATED)
-    public MessageDisplayDTO sendMessageToGroupChat(@PathVariable UUID chat_id,
-                                                      @RequestBody String messageContent,
-                                                      @AuthenticationPrincipal User authenticatedUser) {
-        return messageService.sendMessageInGroupChat(authenticatedUser,  chat_id, messageContent);
-    }
-
     @PostMapping("/send_message/user/{user_id}")
     @ResponseStatus(HttpStatus.CREATED)
     public MessageDisplayDTO sendMessageToAnotherUser(@PathVariable UUID user_id,
