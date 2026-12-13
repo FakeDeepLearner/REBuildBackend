@@ -2,11 +2,8 @@ package com.rebuild.backend.config.other;
 
 import com.openai.client.OpenAIClient;
 import com.openai.client.OpenAIClientAsync;
-import com.openai.client.OpenAIClientImpl;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.client.okhttp.OpenAIOkHttpClientAsync;
-import com.openai.models.ChatModel;
-import com.openai.models.realtime.clientsecrets.ClientSecretCreateParams;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.annotation.PersistenceExceptionTranslationPostProcessor;
@@ -32,6 +29,7 @@ public class MiscellaneousBeansConfig {
                 System.getenv("OPENAI_API_KEY"))
                 .build();
     }
+
 
 
 }
