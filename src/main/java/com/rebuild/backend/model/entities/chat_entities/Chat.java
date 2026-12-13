@@ -15,7 +15,7 @@ import java.util.UUID;
 @Table(name = "chats")
 @Data
 @NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
 public class Chat extends Auditable {
 
     @Id
